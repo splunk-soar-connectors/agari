@@ -1,4 +1,4 @@
-{% extends 'widgets/widget_template.html' %}
+{% extends "widgets/widget_template.html" %}
 {% load custom_template %}
 {% block custom_title_prop %}{% if title_logo %}style="background-size: auto 60%; background-position: 50%;
     background-repeat: no-repeat; background-image: url('/app_resource/{{ title_logo }}');"{% endif %}{% endblock %}
@@ -125,6 +125,8 @@
                                 <tr>
                                     <td>
                                         {% if data.id %}
+                                            {# SOAR pivot links use a no-op URL to retain native anchor activation. #}
+                                            {# djlint:off H019 #}
                                             <a class="no-word-wrap"
                                                href="javascript:;"
                                                onclick="context_menu(this, [{'contains': ['agari internal message id'], 'value':'{{ data.id|escapejs }}' }], 0, {{ container.id }}, null, false);">
@@ -133,12 +135,14 @@
                                                 <span class="fa fa-caret-down" style="font-size: smaller;"></span>
                                                 <br>
                                             </a>
+                                            {# djlint:on #}
                                         {% else %}
                                             None
                                         {% endif %}
                                     </td>
                                     <td>
                                         {% if data.message_id %}
+                                            {# djlint:off H019 #}
                                             <a class="no-word-wrap"
                                                href="javascript:;"
                                                onclick="context_menu(this, [{'contains': ['agari global message id'], 'value':'{{ data.message_id|escapejs }}' }], 0, {{ container.id }}, null, false);">
@@ -147,12 +151,14 @@
                                                 <span class="fa fa-caret-down" style="font-size: smaller;"></span>
                                                 <br>
                                             </a>
+                                            {# djlint:on #}
                                         {% else %}
                                             None
                                         {% endif %}
                                     </td>
                                     <td>
                                         {% if data.to %}
+                                            {# djlint:off H019 #}
                                             <a class="no-word-wrap"
                                                href="javascript:;"
                                                onclick="context_menu(this, [{'contains': ['email'], 'value':'{{ data.to|escapejs }}' }], 0, {{ container.id }}, null, false);">
@@ -161,6 +167,7 @@
                                                 <span class="fa fa-caret-down" style="font-size: smaller;"></span>
                                                 <br>
                                             </a>
+                                            {# djlint:on #}
                                         {% else %}
                                             None
                                         {% endif %}
@@ -215,14 +222,17 @@
                                         {% if data.attachment_sha256 %}
                                             {% for value in data.attachment_sha256 %}
                                                 <li class="no-word-wrap">
+                                                    {# djlint:off H019 #}
                                                     <a class="no-word-wrap"
                                                        href="javascript:;"
                                                        onclick="context_menu(this, [{'contains': ['sha256'], 'value':'{{ value|escapejs }}' }], 0, {{ container.id }}, null, false);">
                                                         {{ value }}
                                                         &nbsp;
-                                                        <span class="fa fa-caret-down" style="font-size: smaller;"></span>
+                                                        <span class="fa fa-caret-down"
+                                                              style="font-size: smaller"></span>
                                                         <br>
                                                     </a>
+                                                    {# djlint:on #}
                                                 </li>
                                             {% endfor %}
                                         {% else %}
