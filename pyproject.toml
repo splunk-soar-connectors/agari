@@ -1,0 +1,3 @@
+[tool.djlint]
+ignore = "T002,T003"
+extend_exclude = '^readme\.html$'
