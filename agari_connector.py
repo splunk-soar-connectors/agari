@@ -14,22 +14,23 @@
 # ruff: noqa: F403, F405
 
 # Phantom App imports
-import phantom.app as phantom
-from phantom.base_connector import BaseConnector
-from phantom.action_result import ActionResult
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from urllib.parse import quote
 
-from agari_consts import *
 import encryption_helper
+import phantom.app as phantom
+import pytz
 import requests
+from bs4 import BeautifulSoup
+from dateutil.parser import isoparse
+from phantom.action_result import ActionResult
+from phantom.base_connector import BaseConnector
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
-import json
-import pytz
-from dateutil.parser import isoparse
-from datetime import datetime, timedelta
-from concurrent.futures import ThreadPoolExecutor
-from bs4 import BeautifulSoup
-from urllib.parse import quote
+
+from agari_consts import *
 
 
 class RetVal(tuple):
@@ -46,7 +47,7 @@ class AgariConnector(BaseConnector):
     def __init__(self):
         """Initialize global variables."""
         # Call the BaseConnectors init first
-        super(AgariConnector, self).__init__()
+        super().__init__()
 
         self._state = {}
         self._access_token = None
@@ -85,9 +86,9 @@ class AgariConnector(BaseConnector):
 
         try:
             if error_code in ERR_CODE_MSG:
-                error_text = "Error Message: {}".format(error_msg)
+                error_text = f"Error Message: {error_msg}"
             else:
-                error_text = "Error Code: {}. Error Message: {}".format(error_code, error_msg)
+                error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -578,7 +579,7 @@ class AgariConnector(BaseConnector):
 
         if not error_text:
             error_text = "Empty response and no information received"
-        message = "Status Code: {}. Data from server:\n{}\n".format(status_code, error_text)
+        message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
 
         message = message.replace("{", "{{").replace("}", "}}")
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -612,14 +613,12 @@ class AgariConnector(BaseConnector):
         if resp_json.get("error") or resp_json.get("error_description"):
             error = resp_json.get("error", "Unavailable")
             error_details = resp_json.get("error_description", "Unavailable")
-            message = "Error from server. Status Code: {}. Error: {}. Error Details: {}".format(
-                status_code, error, error_details
-            )
+            message = f"Error from server. Status Code: {status_code}. Error: {error}. Error Details: {error_details}"
         else:
             # You should process the error returned in the json
             error_text = r.text.replace("{", "{{").replace("}", "}}")
-            message = "Error from server. Status Code: {}. Data from server: {}".format(
-                status_code, error_text
+            message = (
+                f"Error from server. Status Code: {status_code}. Data from server: {error_text}"
             )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -657,9 +656,7 @@ class AgariConnector(BaseConnector):
 
         # everything else is actually an error at this point
         error_text = r.text.replace("{", "{{").replace("}", "}}")
-        message = "Can't process response from server. Status Code: {} Data from server: {}".format(
-            r.status_code, error_text
-        )
+        message = f"Can't process response from server. Status Code: {r.status_code} Data from server: {error_text}"
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -672,7 +669,7 @@ class AgariConnector(BaseConnector):
         """
         data = {"client_id": self._client_id, "client_secret": self._client_secret}
 
-        url = "{0}{1}".format(AGARI_BASE_URL, AGARI_TOKEN_ENDPOINT)
+        url = f"{AGARI_BASE_URL}{AGARI_TOKEN_ENDPOINT}"
 
         ret_val, resp_json = self._make_rest_call(url, action_result, data=data, method="post")
 
@@ -754,7 +751,7 @@ class AgariConnector(BaseConnector):
             request_func = getattr(self._session, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, "Invalid method: {}".format(method)),
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                 resp_json,
             )
 
@@ -795,7 +792,7 @@ class AgariConnector(BaseConnector):
         :return: status phantom.APP_ERROR/phantom.APP_SUCCESS(along with appropriate message),
         response obtained by making an API call
         """
-        url = "{}{}".format(AGARI_BASE_URL, endpoint)
+        url = f"{AGARI_BASE_URL}{endpoint}"
         if headers is None:
             headers = {}
 
@@ -819,9 +816,7 @@ class AgariConnector(BaseConnector):
 
         if msg and ("403" in msg or "401" in msg):
             self.debug_print(
-                "Refreshing Agari API and re-trying request to [{}] because API token was expired or invalid with error code [{}]".format(
-                    url, msg
-                )
+                f"Refreshing Agari API and re-trying request to [{url}] because API token was expired or invalid with error code [{msg}]"
             )
             ret_val = self._generate_access_token(action_result)
             if phantom.is_fail(ret_val):
@@ -862,7 +857,7 @@ class AgariConnector(BaseConnector):
             {"Authorization": AGARI_AUTHORIZATION_HEADER.format(token=self._access_token)}
         )
 
-        url = "{}{}".format(AGARI_BASE_URL, AGARI_LIST_POLICY_EVENTS_ENDPOINT)
+        url = f"{AGARI_BASE_URL}{AGARI_LIST_POLICY_EVENTS_ENDPOINT}"
 
         param = {"limit": 1}
 
@@ -962,7 +957,7 @@ class AgariConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        self.save_progress("In action handler for: {}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         message_id = param["id"]
@@ -1069,9 +1064,9 @@ class AgariConnector(BaseConnector):
             last_fetched_id = self._state.get(AGARI_LAST_INGESTED_POLICY_EVENT_ID)
             if last_fetched_id:
                 if not filter_to_apply:
-                    filter_to_apply = "id.gt({})".format(last_fetched_id)
+                    filter_to_apply = f"id.gt({last_fetched_id})"
                 else:
-                    filter_to_apply = "{} and id.gt({})".format(filter_to_apply, last_fetched_id)
+                    filter_to_apply = f"{filter_to_apply} and id.gt({last_fetched_id})"
         return filter_to_apply
 
     def _map_policy_enabled(self, policy_enabled):
@@ -1156,12 +1151,8 @@ class AgariConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             action_result_message = action_result.get_message()
             if "end_date" in action_result_message:
-                end_date_message = (
-                    "The 'end_date' for the On Poll action is current UTC time ({}).".format(
-                        self._current_utc_time.strftime(AGARI_API_SUPPORT_DATE_FORMAT)
-                    )
-                )
-                message = "{} {}".format(action_result_message, end_date_message)
+                end_date_message = f"The 'end_date' for the On Poll action is current UTC time ({self._current_utc_time.strftime(AGARI_API_SUPPORT_DATE_FORMAT)})."
+                message = f"{action_result_message} {end_date_message}"
                 return action_result.set_status(phantom.APP_ERROR, message), {}
             return action_result.get_status(), {}
 
@@ -1246,9 +1237,7 @@ class AgariConnector(BaseConnector):
             )
             if phantom.is_fail(ret_val):
                 error_msg = action_result.get_message()
-                self.debug_print(
-                    "Failed to fetch policy event ID {}. {}".format(policy_event_id, error_msg)
-                )
+                self.debug_print(f"Failed to fetch policy event ID {policy_event_id}. {error_msg}")
                 self.debug_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 return {}
@@ -1268,7 +1257,7 @@ class AgariConnector(BaseConnector):
             )
             if phantom.is_fail(ret_val):
                 error_msg = action_result.get_message()
-                self.debug_print("Failed to fetch message ID {}. {}".format(message_id, error_msg))
+                self.debug_print(f"Failed to fetch message ID {message_id}. {error_msg}")
                 self.debug_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 return {}
@@ -1285,9 +1274,7 @@ class AgariConnector(BaseConnector):
             return data
         except Exception as e:
             error_msg = self._get_error_message_from_exception(e)
-            self.error_print(
-                "Failed to fetch policy event ID {}. {}".format(policy_event_id, error_msg)
-            )
+            self.error_print(f"Failed to fetch policy event ID {policy_event_id}. {error_msg}")
             self.error_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
             self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
             return {}
@@ -1415,8 +1402,8 @@ class AgariConnector(BaseConnector):
         created_at = policy_event.get("created_at")
         # Add container data
         container = {
-            "name": "{} - {}[{}]".format(created_at, policy_name, policy_event_id),
-            "source_data_identifier": "{} {}".format(policy_event_id, policy_name),
+            "name": f"{created_at} - {policy_name}[{policy_event_id}]",
+            "source_data_identifier": f"{policy_event_id} {policy_name}",
             "severity": severity,
         }
 
@@ -1490,9 +1477,7 @@ class AgariConnector(BaseConnector):
             status, message, container_id = self.save_container(container)
             if phantom.is_fail(status):
                 self.debug_print(
-                    "Error occurred while saving the container: ID {}: {}".format(
-                        container_id, message
-                    )
+                    f"Error occurred while saving the container: ID {container_id}: {message}"
                 )
                 continue
 
@@ -1500,7 +1485,7 @@ class AgariConnector(BaseConnector):
             message_artifact["container_id"] = container_id
             status, message, _ = self.save_artifacts([policy_event_artifact, message_artifact])
             if phantom.is_fail(status):
-                self.debug_print("Error occurred while saving the artifact: {}".format(message))
+                self.debug_print(f"Error occurred while saving the artifact: {message}")
                 continue
 
             # Update state if the required number of container are ingested as per 'update_state_after'
@@ -1514,14 +1499,10 @@ class AgariConnector(BaseConnector):
             count += 1
 
             self.save_progress(
-                "Policy event ID ({}) is ingested in container ID ({})".format(
-                    policy_event_id, container_id
-                )
+                f"Policy event ID ({policy_event_id}) is ingested in container ID ({container_id})"
             )
             self.debug_print(
-                "Policy event ID ({}) is ingested in container ID ({})".format(
-                    policy_event_id, container_id
-                )
+                f"Policy event ID ({policy_event_id}) is ingested in container ID ({container_id})"
             )
 
         if not self._is_poll_now:
@@ -1613,7 +1594,7 @@ class AgariConnector(BaseConnector):
         action = self.get_action_identifier()
         ret_val = phantom.APP_SUCCESS
 
-        self.debug_print("action_id: {}".format(self.get_action_identifier()))
+        self.debug_print(f"action_id: {self.get_action_identifier()}")
 
         # Dictionary mapping each action with its corresponding actions
         action_mapping = {
@@ -1626,7 +1607,7 @@ class AgariConnector(BaseConnector):
             "on_poll": self._handle_on_poll,
         }
 
-        if action in action_mapping.keys():
+        if action in action_mapping:
             action_function = action_mapping[action]
             ret_val = action_function(param)
 
@@ -1724,8 +1705,9 @@ class AgariConnector(BaseConnector):
 
 
 def main():
-    import pudb
     import argparse
+
+    import pudb
 
     pudb.set_trace()
 
