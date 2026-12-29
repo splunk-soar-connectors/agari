@@ -41,7 +41,9 @@ AGARI_REMEDIATE_MESSAGE_ENDPOINT = "/messages/{id}/remediate"
 
 # Constants relating to 'get_error_message_from_exception'
 ERR_CODE_MSG = "Error code unavailable"
-ERR_MSG_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters."
+ERR_MSG_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters."
+)
 PARSE_ERR_MSG = "Unable to parse the error message. Please check the asset configuration and|or action parameters."
 
 # Constants relating to 'validate_integer'
@@ -54,9 +56,7 @@ AGARI_NON_NEG_INT_MSG = (
 )
 
 # Constants relating to error messages
-AGARI_ERR_EMPTY_RESPONSE = (
-    "Status Code {code}. Empty response and no information in the header."
-)
+AGARI_ERR_EMPTY_RESPONSE = "Status Code {code}. Empty response and no information in the header."
 AGARI_UNABLE_TO_PARSE_ERR_DETAIL = "Cannot parse error details"
 AGARI_ERR_UNABLE_TO_PARSE_JSON_RESPONSE = "Unable to parse response as JSON. {error}"
 AGARI_ERR_CONNECTING_TO_SERVER = "Error connecting to server. Details: {error}"
@@ -73,7 +73,9 @@ AGARI_ERR_DATE_NOT_IN_RANGE = "Please provide a valid value in the '{key}' param
 AGARI_ERR_INVALID_JSON = "Failed to parse the JSON string. Please enter the value in JSON format in the 'cef_mapping' parameter."
 AGARI_ERR_SKIP_POLICY_EVENT = "Skipping policy event {} and its associated message"
 AGARI_ERR_ADD_FIELDS = "The specified add_fields parameter is not allowed:"
-AGARI_ERR_NO_POLICY_EVENT_INGESTED = "Error occurred while ingesting the policy events. ID: {} policy events are not ingested."
+AGARI_ERR_NO_POLICY_EVENT_INGESTED = (
+    "Error occurred while ingesting the policy events. ID: {} policy events are not ingested."
+)
 AGARI_SUCC_NO_POLICY_EVENT_TO_INGEST = "No policy events to ingest"
 
 # Constants relating to success messages
@@ -90,4 +92,6 @@ AGARI_POLICY_ENABLED_VALUE_LIST = ["True", "False", "All"]
 AGARI_ERR_INVALID_SORT_TYPE = (
     "Please provide a valid sort type. Expected values are 'ASC' or 'DESC'."
 )
-AGARI_ERR_INVALID_VALUE_LIST_PARAMETER = "Please provide a valid value in the '{param}' parameter. Expected values are '{value_list}'."
+AGARI_ERR_INVALID_VALUE_LIST_PARAMETER = (
+    "Please provide a valid value in the '{param}' parameter. Expected values are '{value_list}'."
+)
