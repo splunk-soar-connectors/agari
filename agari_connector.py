@@ -30,7 +30,7 @@ from phantom.base_connector import BaseConnector
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 
-from agari_consts import *
+import agari_consts as consts
 
 
 class RetVal(tuple):
@@ -70,8 +70,8 @@ class AgariConnector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_code = ERR_CODE_MSG
-        error_msg = ERR_MSG_UNAVAILABLE
+        error_code = consts.ERR_CODE_MSG
+        error_msg = consts.ERR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -79,19 +79,19 @@ class AgariConnector(BaseConnector):
                     error_code = e.args[0]
                     error_msg = e.args[1]
                 elif len(e.args) == 1:
-                    error_code = ERR_CODE_MSG
+                    error_code = consts.ERR_CODE_MSG
                     error_msg = e.args[0]
         except Exception:
             pass
 
         try:
-            if error_code in ERR_CODE_MSG:
+            if error_code in consts.ERR_CODE_MSG:
                 error_text = f"Error Message: {error_msg}"
             else:
                 error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
-            self.debug_print(PARSE_ERR_MSG)
-            error_text = PARSE_ERR_MSG
+            self.debug_print(consts.PARSE_ERR_MSG)
+            error_text = consts.PARSE_ERR_MSG
 
         return error_text
 
@@ -109,22 +109,22 @@ class AgariConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, AGARI_VALID_INT_MSG.format(param=key)
+                        phantom.APP_ERROR, consts.AGARI_VALID_INT_MSG.format(param=key)
                     ), None
 
                 parameter = int(parameter)
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AGARI_VALID_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.AGARI_VALID_INT_MSG.format(param=key)
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AGARI_NON_NEG_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.AGARI_NON_NEG_INT_MSG.format(param=key)
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AGARI_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.AGARI_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -144,7 +144,7 @@ class AgariConnector(BaseConnector):
             fields_list = [value.strip() for value in field.split(",") if value.strip()]
             if not fields_list:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AGARI_ERR_INVALID_FIELDS.format(field=key)
+                    phantom.APP_ERROR, consts.AGARI_ERR_INVALID_FIELDS.format(field=key)
                 ), None
             return phantom.APP_SUCCESS, ",".join(fields_list)
         return phantom.APP_SUCCESS, field
@@ -173,7 +173,7 @@ class AgariConnector(BaseConnector):
         items_list = list()
 
         params["offset"] = offset
-        params["limit"] = AGARI_DEFAULT_LIMIT
+        params["limit"] = consts.AGARI_DEFAULT_LIMIT
 
         while True:
             ret_val, items = self._make_rest_call_helper(
@@ -190,10 +190,10 @@ class AgariConnector(BaseConnector):
                 return phantom.APP_SUCCESS, items_list[:max_results]
 
             # Items fetched is less than the default limit, which means there is no more data to be processed
-            if len(items.get(key, [])) < AGARI_DEFAULT_LIMIT:
+            if len(items.get(key, [])) < consts.AGARI_DEFAULT_LIMIT:
                 break
 
-            params["offset"] += AGARI_DEFAULT_LIMIT
+            params["offset"] += consts.AGARI_DEFAULT_LIMIT
 
         return phantom.APP_SUCCESS, items_list
 
@@ -215,7 +215,7 @@ class AgariConnector(BaseConnector):
         # Integer validation for 'max_results' parameter
         ret_val, max_results = self._validate_integer(
             action_result,
-            param.get("max_results", AGARI_DEFAULT_MAX_RESULTS),
+            param.get("max_results", consts.AGARI_DEFAULT_MAX_RESULTS),
             "max_results",
         )
         if phantom.is_fail(ret_val):
@@ -238,7 +238,7 @@ class AgariConnector(BaseConnector):
             date_time_object = isoparse(date)
         except Exception:
             return action_result.set_status(
-                phantom.APP_ERROR, AGARI_ERR_PARSE_DATE.format(param=key)
+                phantom.APP_ERROR, consts.AGARI_ERR_PARSE_DATE.format(param=key)
             ), None
 
         # Check date is within the max range
@@ -250,10 +250,10 @@ class AgariConnector(BaseConnector):
             date_time_object = date_time_object.replace(tzinfo=pytz.UTC)
 
         if self.get_action_identifier() == "on_poll" and date_time_object < (
-            self._current_utc_time - timedelta(days=AGARI_MAX_DAYS)
+            self._current_utc_time - timedelta(days=consts.AGARI_MAX_DAYS)
         ).replace(tzinfo=pytz.UTC):
             return action_result.set_status(
-                phantom.APP_ERROR, AGARI_ERR_DATE_NOT_IN_RANGE.format(key=key)
+                phantom.APP_ERROR, consts.AGARI_ERR_DATE_NOT_IN_RANGE.format(key=key)
             ), None
 
         return phantom.APP_SUCCESS, date_time_object
@@ -276,20 +276,20 @@ class AgariConnector(BaseConnector):
                 # No element found, return error
                 if not sort_list:
                     return action_result.set_status(
-                        phantom.APP_ERROR, AGARI_ERR_INVALID_SORT.format(param=key)
+                        phantom.APP_ERROR, consts.AGARI_ERR_INVALID_SORT.format(param=key)
                     ), None
 
                 # Check each sort element is in valid format
                 for element in sort_list:
                     sort_type = element.split()[-1]
-                    if sort_type not in AGARI_SORT_VALUE_LIST:
+                    if sort_type not in consts.AGARI_SORT_VALUE_LIST:
                         return action_result.set_status(
-                            phantom.APP_ERROR, AGARI_ERR_INVALID_SORT_TYPE
+                            phantom.APP_ERROR, consts.AGARI_ERR_INVALID_SORT_TYPE
                         ), None
                 return phantom.APP_SUCCESS, ",".join(sort_list)
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AGARI_ERR_INVALID_SORT.format(param=key)
+                    phantom.APP_ERROR, consts.AGARI_ERR_INVALID_SORT.format(param=key)
                 ), None
         return phantom.APP_SUCCESS, sort
 
@@ -310,7 +310,7 @@ class AgariConnector(BaseConnector):
                 value_list_string = "', '".join(value_list)
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    AGARI_ERR_INVALID_VALUE_LIST_PARAMETER.format(
+                    consts.AGARI_ERR_INVALID_VALUE_LIST_PARAMETER.format(
                         param=key, value_list=value_list_string
                     ),
                 ), None
@@ -336,20 +336,20 @@ class AgariConnector(BaseConnector):
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None, None
-            start_date = start_date_object.strftime(AGARI_API_SUPPORT_DATE_FORMAT)
+            start_date = start_date_object.strftime(consts.AGARI_API_SUPPORT_DATE_FORMAT)
 
         # Parse end date
         if end_date:
             ret_val, end_date_object = self._parse_datetime(action_result, end_date, "end_date")
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None, None
-            end_date = end_date_object.strftime(AGARI_API_SUPPORT_DATE_FORMAT)
+            end_date = end_date_object.strftime(consts.AGARI_API_SUPPORT_DATE_FORMAT)
 
         # Check end date is not less than start date
         if start_date_object and end_date_object and end_date_object < start_date_object:
             return (
                 action_result.set_status(
-                    phantom.APP_ERROR, AGARI_ERR_END_DATE_LESS_THAN_START_DATE
+                    phantom.APP_ERROR, consts.AGARI_ERR_END_DATE_LESS_THAN_START_DATE
                 ),
                 None,
                 None,
@@ -424,7 +424,7 @@ class AgariConnector(BaseConnector):
             action_result,
             param.get("policy_action"),
             "policy_action",
-            AGARI_POLICY_ACTION_VALUE_LIST,
+            consts.AGARI_POLICY_ACTION_VALUE_LIST,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), {}
@@ -436,7 +436,7 @@ class AgariConnector(BaseConnector):
             action_result,
             param.get("exclude_alert_types"),
             "exclude_alert_types",
-            AGARI_EXCLUDE_ALERT_TYPES_VALUE_LIST,
+            consts.AGARI_EXCLUDE_ALERT_TYPES_VALUE_LIST,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), {}
@@ -448,7 +448,7 @@ class AgariConnector(BaseConnector):
             action_result,
             param.get("policy_enabled"),
             "policy_enabled",
-            AGARI_POLICY_ENABLED_VALUE_LIST,
+            consts.AGARI_POLICY_ENABLED_VALUE_LIST,
         )
 
         if phantom.is_fail(ret_val):
@@ -461,7 +461,7 @@ class AgariConnector(BaseConnector):
         # Creating updated parameter dictionary
         params = {
             "max_results": max_results,
-            "limit": AGARI_DEFAULT_LIMIT,
+            "limit": consts.AGARI_DEFAULT_LIMIT,
             "offset": offset,
             "fields": fields,
             "add_fields": add_fields,
@@ -519,7 +519,7 @@ class AgariConnector(BaseConnector):
         # Creating updated parameter dictionary
         params = {
             "max_results": max_results,
-            "limit": AGARI_DEFAULT_LIMIT,
+            "limit": consts.AGARI_DEFAULT_LIMIT,
             "offset": offset,
             "fields": fields,
             "add_fields": add_fields,
@@ -549,7 +549,7 @@ class AgariConnector(BaseConnector):
         return RetVal(
             action_result.set_status(
                 phantom.APP_ERROR,
-                AGARI_ERR_EMPTY_RESPONSE.format(code=response.status_code),
+                consts.AGARI_ERR_EMPTY_RESPONSE.format(code=response.status_code),
             ),
             None,
         )
@@ -575,7 +575,7 @@ class AgariConnector(BaseConnector):
             split_lines = [x.strip() for x in split_lines if x.strip()]
             error_text = "\n".join(split_lines)
         except Exception:
-            error_text = AGARI_UNABLE_TO_PARSE_ERR_DETAIL
+            error_text = consts.AGARI_UNABLE_TO_PARSE_ERR_DETAIL
 
         if not error_text:
             error_text = "Empty response and no information received"
@@ -601,7 +601,7 @@ class AgariConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    AGARI_ERR_UNABLE_TO_PARSE_JSON_RESPONSE.format(error=error_msg),
+                    consts.AGARI_ERR_UNABLE_TO_PARSE_JSON_RESPONSE.format(error=error_msg),
                 ),
                 None,
             )
@@ -669,27 +669,29 @@ class AgariConnector(BaseConnector):
         """
         data = {"client_id": self._client_id, "client_secret": self._client_secret}
 
-        url = f"{AGARI_BASE_URL}{AGARI_TOKEN_ENDPOINT}"
+        url = f"{consts.AGARI_BASE_URL}{consts.AGARI_TOKEN_ENDPOINT}"
 
         ret_val, resp_json = self._make_rest_call(url, action_result, data=data, method="post")
 
         if phantom.is_fail(ret_val):
             # Failed to generate new token. Delete the previously generated token in case the credentials are changed.
-            self._state.pop(AGARI_OAUTH_TOKEN_STRING, {})
-            self._state.pop(AGARI_STATE_TOKEN_ENCRYPTED, None)
+            self._state.pop(consts.AGARI_OAUTH_TOKEN_STRING, {})
+            self._state.pop(consts.AGARI_STATE_TOKEN_ENCRYPTED, None)
             return action_result.get_status()
 
-        self._access_token = resp_json[AGARI_OAUTH_ACCESS_TOKEN_STRING]
+        self._access_token = resp_json[consts.AGARI_OAUTH_ACCESS_TOKEN_STRING]
         try:
             encrypted_token = encryption_helper.encrypt(self._access_token, self.get_asset_id())
         except Exception as e:
-            self.debug_print(AGARI_STATE_TOKEN_ENCRYPTION_ERR, e)
-            return action_result.set_status(phantom.APP_ERROR, AGARI_STATE_TOKEN_ENCRYPTION_ERR)
+            self.debug_print(consts.AGARI_STATE_TOKEN_ENCRYPTION_ERR, e)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.AGARI_STATE_TOKEN_ENCRYPTION_ERR
+            )
 
         token_state = dict(resp_json)
-        token_state[AGARI_OAUTH_ACCESS_TOKEN_STRING] = encrypted_token
-        self._state[AGARI_OAUTH_TOKEN_STRING] = token_state
-        self._state[AGARI_STATE_TOKEN_ENCRYPTED] = True
+        token_state[consts.AGARI_OAUTH_ACCESS_TOKEN_STRING] = encrypted_token
+        self._state[consts.AGARI_OAUTH_TOKEN_STRING] = token_state
+        self._state[consts.AGARI_STATE_TOKEN_ENCRYPTED] = True
         self.save_state(self._state)
 
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -762,7 +764,7 @@ class AgariConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    AGARI_ERR_CONNECTING_TO_SERVER.format(error=error_msg),
+                    consts.AGARI_ERR_CONNECTING_TO_SERVER.format(error=error_msg),
                 ),
                 resp_json,
             )
@@ -792,19 +794,23 @@ class AgariConnector(BaseConnector):
         :return: status phantom.APP_ERROR/phantom.APP_SUCCESS(along with appropriate message),
         response obtained by making an API call
         """
-        url = f"{AGARI_BASE_URL}{endpoint}"
+        url = f"{consts.AGARI_BASE_URL}{endpoint}"
         if headers is None:
             headers = {}
 
-        token = self._state.get(AGARI_OAUTH_TOKEN_STRING, {})
-        if not token.get(AGARI_OAUTH_ACCESS_TOKEN_STRING):
+        token = self._state.get(consts.AGARI_OAUTH_TOKEN_STRING, {})
+        if not token.get(consts.AGARI_OAUTH_ACCESS_TOKEN_STRING):
             ret_val = self._generate_access_token(action_result)
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
 
             headers.update(
-                {"Authorization": AGARI_AUTHORIZATION_HEADER.format(token=self._access_token)}
+                {
+                    "Authorization": consts.AGARI_AUTHORIZATION_HEADER.format(
+                        token=self._access_token
+                    )
+                }
             )
 
         ret_val, resp_json = self._make_rest_call(
@@ -823,7 +829,11 @@ class AgariConnector(BaseConnector):
                 return action_result.get_status(), None
 
             headers.update(
-                {"Authorization": AGARI_AUTHORIZATION_HEADER.format(token=self._access_token)}
+                {
+                    "Authorization": consts.AGARI_AUTHORIZATION_HEADER.format(
+                        token=self._access_token
+                    )
+                }
             )
 
             ret_val, resp_json = self._make_rest_call(
@@ -848,16 +858,16 @@ class AgariConnector(BaseConnector):
         ret_val = self._generate_access_token(action_result=action_result)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(AGARI_ERR_TEST_CONN_FAILED)
+            self.save_progress(consts.AGARI_ERR_TEST_CONN_FAILED)
             return action_result.get_status()
 
         self.save_progress("Access token received")
 
         self._headers.update(
-            {"Authorization": AGARI_AUTHORIZATION_HEADER.format(token=self._access_token)}
+            {"Authorization": consts.AGARI_AUTHORIZATION_HEADER.format(token=self._access_token)}
         )
 
-        url = f"{AGARI_BASE_URL}{AGARI_LIST_POLICY_EVENTS_ENDPOINT}"
+        url = f"{consts.AGARI_BASE_URL}{consts.AGARI_LIST_POLICY_EVENTS_ENDPOINT}"
 
         param = {"limit": 1}
 
@@ -865,11 +875,11 @@ class AgariConnector(BaseConnector):
         ret_val, _ = self._make_rest_call(url, action_result, params=param, headers=self._headers)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(AGARI_ERR_TEST_CONN_FAILED)
+            self.save_progress(consts.AGARI_ERR_TEST_CONN_FAILED)
             return action_result.get_status()
 
         # Return success
-        self.save_progress(AGARI_SUCC_TEST_CONN_PASSED)
+        self.save_progress(consts.AGARI_SUCC_TEST_CONN_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_policy_event(self, param):
@@ -879,7 +889,9 @@ class AgariConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        self.save_progress(AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier()))
+        self.save_progress(
+            consts.AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, policy_event_id = self._validate_integer(action_result, param["id"], "id", True)
@@ -899,7 +911,9 @@ class AgariConnector(BaseConnector):
         # make rest call
         ret_val, response = self._make_rest_call_helper(
             action_result,
-            AGARI_GET_POLICY_EVENT_ENDPOINT.format(id=self._encode_path_segment(policy_event_id)),
+            consts.AGARI_GET_POLICY_EVENT_ENDPOINT.format(
+                id=self._encode_path_segment(policy_event_id)
+            ),
             headers=self._headers,
             params=updated_params,
         )
@@ -908,7 +922,7 @@ class AgariConnector(BaseConnector):
 
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, AGARI_SUCC_GET_POLICY_EVENT)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.AGARI_SUCC_GET_POLICY_EVENT)
 
     def _handle_get_message(self, param):
         """
@@ -917,7 +931,9 @@ class AgariConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        self.save_progress(AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier()))
+        self.save_progress(
+            consts.AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         message_id = param["id"]
@@ -939,7 +955,7 @@ class AgariConnector(BaseConnector):
         # make rest call
         ret_val, response = self._make_rest_call_helper(
             action_result,
-            AGARI_GET_MESSAGE_ENDPOINT.format(id=encoded_message_id),
+            consts.AGARI_GET_MESSAGE_ENDPOINT.format(id=encoded_message_id),
             headers=self._headers,
             params=updated_params,
         )
@@ -948,7 +964,7 @@ class AgariConnector(BaseConnector):
 
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, AGARI_SUCC_GET_MESSAGE)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.AGARI_SUCC_GET_MESSAGE)
 
     def _handle_remediate_message(self, param):
         """
@@ -971,7 +987,7 @@ class AgariConnector(BaseConnector):
         # make rest call
         ret_val, response = self._make_rest_call_helper(
             action_result,
-            AGARI_REMEDIATE_MESSAGE_ENDPOINT.format(id=encoded_message_id),
+            consts.AGARI_REMEDIATE_MESSAGE_ENDPOINT.format(id=encoded_message_id),
             headers=self._headers,
             data=payload,
             method="post",
@@ -981,7 +997,7 @@ class AgariConnector(BaseConnector):
 
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, AGARI_SUCC_REMEDIATE_MESSAGE)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.AGARI_SUCC_REMEDIATE_MESSAGE)
 
     def _handle_list_policy_events(self, param):
         """
@@ -990,7 +1006,9 @@ class AgariConnector(BaseConnector):
         :param param: Dictionary of input parameter(s)
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        self.save_progress(AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier()))
+        self.save_progress(
+            consts.AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, updated_params = self._validate_list_policy_events_parameter(action_result, param)
@@ -1003,7 +1021,7 @@ class AgariConnector(BaseConnector):
         ret_val, alert_events = self._paginator(
             action_result,
             updated_params,
-            AGARI_LIST_POLICY_EVENTS_ENDPOINT,
+            consts.AGARI_LIST_POLICY_EVENTS_ENDPOINT,
             "alert_events",
             updated_params["offset"],
             max_results,
@@ -1025,7 +1043,9 @@ class AgariConnector(BaseConnector):
         :param param: Dictionary of input parameter(s)
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        self.save_progress(AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier()))
+        self.save_progress(
+            consts.AGARI_ACTION_HANDLER_MSG.format(identifier=self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, updated_params = self._validate_list_messages_parameter(action_result, param)
@@ -1038,7 +1058,7 @@ class AgariConnector(BaseConnector):
         ret_val, messages = self._paginator(
             action_result,
             updated_params,
-            AGARI_LIST_MESSAGES_ENDPOINT,
+            consts.AGARI_LIST_MESSAGES_ENDPOINT,
             "messages",
             updated_params["offset"],
             max_results,
@@ -1061,7 +1081,7 @@ class AgariConnector(BaseConnector):
         :return: updated filter to apply
         """
         if not self._is_poll_now:
-            last_fetched_id = self._state.get(AGARI_LAST_INGESTED_POLICY_EVENT_ID)
+            last_fetched_id = self._state.get(consts.AGARI_LAST_INGESTED_POLICY_EVENT_ID)
             if last_fetched_id:
                 if not filter_to_apply:
                     filter_to_apply = f"id.gt({last_fetched_id})"
@@ -1132,12 +1152,12 @@ class AgariConnector(BaseConnector):
         )
 
         # Initialize 'start_date' based on type of polling
-        start_date_default = str(self._current_utc_time - timedelta(days=AGARI_DEFAULT_DAYS))
+        start_date_default = str(self._current_utc_time - timedelta(days=consts.AGARI_DEFAULT_DAYS))
         if self._is_poll_now:
             start_date = config.get("start_date", start_date_default)
         else:
             start_date = self._state.get(
-                AGARI_LAST_INGESTED_POLICY_EVENT_DATE,
+                consts.AGARI_LAST_INGESTED_POLICY_EVENT_DATE,
                 config.get("start_date", start_date_default),
             )
 
@@ -1150,7 +1170,7 @@ class AgariConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             action_result_message = action_result.get_message()
             if "end_date" in action_result_message:
-                end_date_message = f"The 'end_date' for the On Poll action is current UTC time ({self._current_utc_time.strftime(AGARI_API_SUPPORT_DATE_FORMAT)})."
+                end_date_message = f"The 'end_date' for the On Poll action is current UTC time ({self._current_utc_time.strftime(consts.AGARI_API_SUPPORT_DATE_FORMAT)})."
                 message = f"{action_result_message} {end_date_message}"
                 return action_result.set_status(phantom.APP_ERROR, message), {}
             return action_result.get_status(), {}
@@ -1160,7 +1180,7 @@ class AgariConnector(BaseConnector):
             action_result,
             config.get("policy_action"),
             "policy_action",
-            AGARI_POLICY_ACTION_VALUE_LIST,
+            consts.AGARI_POLICY_ACTION_VALUE_LIST,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), {}
@@ -1172,7 +1192,7 @@ class AgariConnector(BaseConnector):
             action_result,
             config.get("exclude_alert_types"),
             "exclude_alert_types",
-            AGARI_EXCLUDE_ALERT_TYPES_VALUE_LIST,
+            consts.AGARI_EXCLUDE_ALERT_TYPES_VALUE_LIST,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), {}
@@ -1184,7 +1204,7 @@ class AgariConnector(BaseConnector):
             action_result,
             config.get("policy_enabled"),
             "policy_enabled",
-            AGARI_POLICY_ENABLED_VALUE_LIST,
+            consts.AGARI_POLICY_ENABLED_VALUE_LIST,
         )
 
         if phantom.is_fail(ret_val):
@@ -1200,11 +1220,13 @@ class AgariConnector(BaseConnector):
             try:
                 cef_mapping = json.loads(cef_mapping)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, AGARI_ERR_INVALID_JSON), {}
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.AGARI_ERR_INVALID_JSON
+                ), {}
 
         # Creating updated parameter dictionary
         params = {
-            "limit": AGARI_DEFAULT_LIMIT,
+            "limit": consts.AGARI_DEFAULT_LIMIT,
             "offset": 0,
             "add_fields": add_fields,
             "start_date": start_date,
@@ -1215,7 +1237,7 @@ class AgariConnector(BaseConnector):
             "filter": filter_to_apply,
             "exclude_alert_types": exclude_alert_types,
             "sort": sort,
-            "update_state_after": AGARI_DEFAULT_UPDATE_STATE_AFTER,
+            "update_state_after": consts.AGARI_DEFAULT_UPDATE_STATE_AFTER,
             "cef_mapping": cef_mapping,
         }
 
@@ -1229,7 +1251,7 @@ class AgariConnector(BaseConnector):
         try:
             ret_val, policy_event = self._make_rest_call_helper(
                 action_result,
-                AGARI_GET_POLICY_EVENT_ENDPOINT.format(
+                consts.AGARI_GET_POLICY_EVENT_ENDPOINT.format(
                     id=self._encode_path_segment(policy_event_id)
                 ),
                 headers=self._headers,
@@ -1237,28 +1259,28 @@ class AgariConnector(BaseConnector):
             if phantom.is_fail(ret_val):
                 error_msg = action_result.get_message()
                 self.debug_print(f"Failed to fetch policy event ID {policy_event_id}. {error_msg}")
-                self.debug_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
-                self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.debug_print(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.save_progress(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 return {}
 
             message_id = policy_event.get("alert_event", {}).get("collector_message_id")
             if not message_id:
                 self.debug_print("Failed to fetch message ID as message ID was not found")
-                self.debug_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
-                self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.debug_print(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.save_progress(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 return {}
 
             ret_val, message = self._make_rest_call_helper(
                 action_result,
-                AGARI_GET_MESSAGE_ENDPOINT.format(id=self._encode_path_segment(message_id)),
+                consts.AGARI_GET_MESSAGE_ENDPOINT.format(id=self._encode_path_segment(message_id)),
                 headers=self._headers,
                 params=message_params,
             )
             if phantom.is_fail(ret_val):
                 error_msg = action_result.get_message()
                 self.debug_print(f"Failed to fetch message ID {message_id}. {error_msg}")
-                self.debug_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
-                self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.debug_print(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+                self.save_progress(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
                 return {}
 
             policy_event_updated = alert_event.copy()
@@ -1274,8 +1296,8 @@ class AgariConnector(BaseConnector):
         except Exception as e:
             error_msg = self._get_error_message_from_exception(e)
             self.error_print(f"Failed to fetch policy event ID {policy_event_id}. {error_msg}")
-            self.error_print(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
-            self.save_progress(AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+            self.error_print(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
+            self.save_progress(consts.AGARI_ERR_SKIP_POLICY_EVENT.format(policy_event_id))
             return {}
 
     def _get_results(self, action_result, updated_params, max_results):
@@ -1297,7 +1319,7 @@ class AgariConnector(BaseConnector):
         ret_val, alert_events = self._paginator(
             action_result,
             updated_params,
-            AGARI_LIST_POLICY_EVENTS_ENDPOINT,
+            consts.AGARI_LIST_POLICY_EVENTS_ENDPOINT,
             "alert_events",
             updated_params["offset"],
             max_results,
@@ -1306,7 +1328,7 @@ class AgariConnector(BaseConnector):
             return action_result.get_status(), []
 
         if not alert_events:
-            self.save_progress(AGARI_SUCC_NO_POLICY_EVENT_TO_INGEST)
+            self.save_progress(consts.AGARI_SUCC_NO_POLICY_EVENT_TO_INGEST)
             return action_result.set_status(phantom.APP_SUCCESS), []
 
         non_ingested_policy_ids = []
@@ -1316,7 +1338,7 @@ class AgariConnector(BaseConnector):
             try:
                 ret_val, policy_event = self._make_rest_call_helper(
                     action_result,
-                    AGARI_GET_POLICY_EVENT_ENDPOINT.format(
+                    consts.AGARI_GET_POLICY_EVENT_ENDPOINT.format(
                         id=self._encode_path_segment(policy_event_id)
                     ),
                     headers=self._headers,
@@ -1332,14 +1354,16 @@ class AgariConnector(BaseConnector):
 
                 ret_val, _ = self._make_rest_call_helper(
                     action_result,
-                    AGARI_GET_MESSAGE_ENDPOINT.format(id=self._encode_path_segment(message_id)),
+                    consts.AGARI_GET_MESSAGE_ENDPOINT.format(
+                        id=self._encode_path_segment(message_id)
+                    ),
                     headers=self._headers,
                     params=message_params,
                 )
                 if phantom.is_fail(ret_val):
                     non_ingested_policy_ids.append(str(policy_event_id))
                     error_msg = action_result.get_message()
-                    if AGARI_ERR_ADD_FIELDS in error_msg:
+                    if consts.AGARI_ERR_ADD_FIELDS in error_msg:
                         return action_result.get_status(), []
                     continue
                 break
@@ -1350,7 +1374,9 @@ class AgariConnector(BaseConnector):
             # Nothing to ingest. Hence, returning with the policy event IDs.
             return action_result.set_status(
                 phantom.APP_ERROR,
-                AGARI_ERR_NO_POLICY_EVENT_INGESTED.format(", ID: ".join(non_ingested_policy_ids)),
+                consts.AGARI_ERR_NO_POLICY_EVENT_INGESTED.format(
+                    ", ID: ".join(non_ingested_policy_ids)
+                ),
             ), []
 
         fetched_data = []
@@ -1489,10 +1515,12 @@ class AgariConnector(BaseConnector):
 
             # Update state if the required number of container are ingested as per 'update_state_after'
             if count == update_state_after and not self._is_poll_now and sort == "oldest_first":
-                self._state[AGARI_LAST_INGESTED_POLICY_EVENT_DATE] = policy_event.get("created_at")
-                self._state[AGARI_LAST_INGESTED_POLICY_EVENT_ID] = policy_event_id
+                self._state[consts.AGARI_LAST_INGESTED_POLICY_EVENT_DATE] = policy_event.get(
+                    "created_at"
+                )
+                self._state[consts.AGARI_LAST_INGESTED_POLICY_EVENT_ID] = policy_event_id
                 self.save_state(self._state)
-                self.debug_print(AGARI_INGESTION_STATUS_UPDATED)
+                self.debug_print(consts.AGARI_INGESTION_STATUS_UPDATED)
                 count = 0
 
             count += 1
@@ -1510,15 +1538,15 @@ class AgariConnector(BaseConnector):
 
             # Update state after polling cycle is complete
             if results:
-                self._state[AGARI_LAST_INGESTED_POLICY_EVENT_DATE] = (
+                self._state[consts.AGARI_LAST_INGESTED_POLICY_EVENT_DATE] = (
                     results[index].get("policy_event", {}).get("created_at")
                 )
-                self._state[AGARI_LAST_INGESTED_POLICY_EVENT_ID] = (
+                self._state[consts.AGARI_LAST_INGESTED_POLICY_EVENT_ID] = (
                     results[index].get("policy_event", {}).get("id")
                 )
                 self.save_state(self._state)
-                self.debug_print(AGARI_INGESTION_STATUS_UPDATED)
-                self.save_progress(AGARI_INGESTION_STATUS_UPDATED)
+                self.debug_print(consts.AGARI_INGESTION_STATUS_UPDATED)
+                self.save_progress(consts.AGARI_INGESTION_STATUS_UPDATED)
 
         return phantom.APP_SUCCESS
 
@@ -1551,10 +1579,10 @@ class AgariConnector(BaseConnector):
 
         if self._is_poll_now:
             max_results = param.get(
-                "container_count", config.get("max_results", AGARI_DEFAULT_MAX_RESULTS)
+                "container_count", config.get("max_results", consts.AGARI_DEFAULT_MAX_RESULTS)
             )
         else:
-            max_results = config.get("max_results", AGARI_DEFAULT_MAX_RESULTS)
+            max_results = config.get("max_results", consts.AGARI_DEFAULT_MAX_RESULTS)
         # Integer validation for 'max_results' parameter
         ret_val, max_results = self._validate_integer(action_result, max_results, "max_results")
         if phantom.is_fail(ret_val):
@@ -1629,17 +1657,17 @@ class AgariConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, AGARI_STATE_FILE_CORRUPT_ERR)
+            return self.set_status(phantom.APP_ERROR, consts.AGARI_STATE_FILE_CORRUPT_ERR)
 
         # get the asset config
         config = self.get_config()
 
         self._client_id = config.get("client_id")
         self._client_secret = config.get("client_secret")
-        stored_token = self._state.get(AGARI_OAUTH_TOKEN_STRING, {}).get(
-            AGARI_OAUTH_ACCESS_TOKEN_STRING
+        stored_token = self._state.get(consts.AGARI_OAUTH_TOKEN_STRING, {}).get(
+            consts.AGARI_OAUTH_ACCESS_TOKEN_STRING
         )
-        if stored_token and self._state.get(AGARI_STATE_TOKEN_ENCRYPTED):
+        if stored_token and self._state.get(consts.AGARI_STATE_TOKEN_ENCRYPTED):
             try:
                 self._access_token = encryption_helper.decrypt(stored_token, self.get_asset_id())
             except Exception as e:
@@ -1647,24 +1675,26 @@ class AgariConnector(BaseConnector):
                     "Unable to decrypt the cached OAuth access token; requesting a new token",
                     e,
                 )
-                self._state.pop(AGARI_OAUTH_TOKEN_STRING, None)
-                self._state.pop(AGARI_STATE_TOKEN_ENCRYPTED, None)
+                self._state.pop(consts.AGARI_OAUTH_TOKEN_STRING, None)
+                self._state.pop(consts.AGARI_STATE_TOKEN_ENCRYPTED, None)
         elif stored_token:
             # Migrate legacy cleartext state before the connector handles an action.
             self._access_token = stored_token
             try:
                 encrypted_token = encryption_helper.encrypt(self._access_token, self.get_asset_id())
             except Exception as e:
-                self.debug_print(AGARI_STATE_TOKEN_ENCRYPTION_ERR, e)
-                return self.set_status(phantom.APP_ERROR, AGARI_STATE_TOKEN_ENCRYPTION_ERR)
-            self._state[AGARI_OAUTH_TOKEN_STRING][AGARI_OAUTH_ACCESS_TOKEN_STRING] = encrypted_token
-            self._state[AGARI_STATE_TOKEN_ENCRYPTED] = True
+                self.debug_print(consts.AGARI_STATE_TOKEN_ENCRYPTION_ERR, e)
+                return self.set_status(phantom.APP_ERROR, consts.AGARI_STATE_TOKEN_ENCRYPTION_ERR)
+            self._state[consts.AGARI_OAUTH_TOKEN_STRING][consts.AGARI_OAUTH_ACCESS_TOKEN_STRING] = (
+                encrypted_token
+            )
+            self._state[consts.AGARI_STATE_TOKEN_ENCRYPTED] = True
             self.save_state(self._state)
         self._current_utc_time = datetime.utcnow()
 
         ret_val, self._max_workers = self._validate_integer(
             self,
-            config.get("max_workers_for_polling", AGARI_DEFAULT_MAX_WORKERS),
+            config.get("max_workers_for_polling", consts.AGARI_DEFAULT_MAX_WORKERS),
             "max workers for polling",
         )
         if phantom.is_fail(ret_val):
@@ -1672,18 +1702,20 @@ class AgariConnector(BaseConnector):
 
         self._headers = {
             "Accept": "application/json",
-            "User-Agent": AGARI_USER_AGENT.format(product_version=self.get_product_version()),
-            "Authorization": AGARI_AUTHORIZATION_HEADER.format(token=self._access_token),
+            "User-Agent": consts.AGARI_USER_AGENT.format(
+                product_version=self.get_product_version()
+            ),
+            "Authorization": consts.AGARI_AUTHORIZATION_HEADER.format(token=self._access_token),
         }
 
         # get the session object
         try:
             self._session = self.requests_retry_session(
-                retries=AGARI_DEFAULT_NUM_RETRIES,
-                backoff_factor=AGARI_DEFAULT_BACKOFF_FACTOR,
+                retries=consts.AGARI_DEFAULT_NUM_RETRIES,
+                backoff_factor=consts.AGARI_DEFAULT_BACKOFF_FACTOR,
             )
         except Exception:
-            return self.set_status(phantom.APP_ERROR, AGARI_ERR_CREATING_SESSION_OBJECT)
+            return self.set_status(phantom.APP_ERROR, consts.AGARI_ERR_CREATING_SESSION_OBJECT)
 
         return phantom.APP_SUCCESS
 
