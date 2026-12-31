@@ -1,7 +1,7 @@
 # Agari
 
 Publisher: Agari <br>
-Connector Version: 1.0.3 <br>
+Connector Version: 1.1.0 <br>
 Product Vendor: Agari <br>
 Product Name: Agari <br>
 Minimum Product Version: 7.0.0
