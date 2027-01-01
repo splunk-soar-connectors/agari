@@ -1,4 +1,4 @@
-# File: agari_view.py
+# This source file is agari_view.py.
 #
 # Copyright (c) Agari, 2021-2026
 #

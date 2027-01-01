@@ -1,4 +1,4 @@
-# File: agari_consts.py
+# This source file is agari_consts.py.
 #
 # Copyright (c) Agari, 2021-2026
 #

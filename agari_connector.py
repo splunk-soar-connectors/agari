@@ -1,4 +1,4 @@
-# File: agari_connector.py
+# This source file is agari_connector.py.
 #
 # Copyright (c) Agari, 2021-2026
 #
